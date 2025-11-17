@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { getProductById, getProducts, Product } from '../lib/api';
 import { ProductCard } from '../components/product-card';
-import { Star, Plus, Minus, ShoppingCart } from 'lucide-react'; 
+import { Star, Plus, Minus, ShoppingCart } from 'lucide-react';
 
 interface ProductDetailProps {
   onCartUpdate: () => void;
@@ -11,20 +11,20 @@ interface ProductDetailProps {
 
 export function ProductDetail({ onCartUpdate }: ProductDetailProps) {
   const { id } = useParams();
-  const [product, setProduct] = useState<Product | null>(null); 
+  const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [quantity, setQuantity] = useState(1);
-  const [selectedColor, setSelectedColor] = useState<string | undefined>(); 
+  const [selectedColor, setSelectedColor] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchProduct = async () => {
-      setLoading(true); 
+      setLoading(true);
       try {
         const productId = parseInt(id || '1');
         const data = await getProductById(productId);
         setProduct(data as Product);
-        setSelectedColor((data as Product).color?.[0]); 
+        setSelectedColor((data as Product).color?.[0]);
 
         const allProducts = await getProducts() as Product[];
         const related = (allProducts as Product[])
@@ -34,7 +34,7 @@ export function ProductDetail({ onCartUpdate }: ProductDetailProps) {
       } catch (error) {
         console.error(error);
       }
-      setLoading(false); 
+      setLoading(false);
     };
 
     fetchProduct();
@@ -44,10 +44,10 @@ export function ProductDetail({ onCartUpdate }: ProductDetailProps) {
     if (!product) return;
     const cart = localStorage.getItem('cart') || '[]';
     const items = JSON.parse(cart);
-    items.push({ 
-      productId: product.id, 
-      quantity: quantity,    
-      color: selectedColor  
+    items.push({
+      productId: product.id,
+      quantity: quantity,
+      color: selectedColor
     });
     localStorage.setItem('cart', JSON.stringify(items));
     onCartUpdate();
@@ -63,8 +63,8 @@ export function ProductDetail({ onCartUpdate }: ProductDetailProps) {
   }
 
   // Price calculation
-  const displayPrice = (product.onSale && product.salePrice 
-    ? product.salePrice 
+  const displayPrice = (product.onSale && product.salePrice
+    ? product.salePrice
     : product.price
   ).toFixed(2);
 
@@ -89,17 +89,30 @@ export function ProductDetail({ onCartUpdate }: ProductDetailProps) {
               {product.category}
             </p>
             <h1 className="text-4xl font-bold text-foreground mb-4">{product.name}</h1>
-            
+
             {/* Price section */}
             <div className="flex items-end gap-2">
-              <span className="text-2xl font-bold text-primary">${displayPrice}</span>
-              {product.onSale && (
-                <span className="text-xl line-through text-muted-foreground">
-                  R${product.price.toFixed(2)}
-                </span>
+              {product.onSale && product.salePrice ? (
+                <>
+                  {/* Original Price (Strikethrough) */}
+                  <span className="text-sm line-through text-muted-foreground">
+                    R${product.price.toFixed(2)}
+                  </span>
+                  {/* Sale Price */}
+                  <span className="text-lg font-bold text-primary">
+                    SALE: R${product.salePrice.toFixed(2)}
+                  </span>
+                </>
+              ) : (
+                <>
+                  {/* Regular Price */}
+                  <span className="text-lg font-bold text-primary">
+                    R${product.price.toFixed(2)}
+                  </span>
+                </>
               )}
             </div>
-            
+
             {/* Rating */}
             <div className="flex items-center gap-1 mt-2">
               {[...Array(5)].map((_, i) => (
@@ -122,7 +135,7 @@ export function ProductDetail({ onCartUpdate }: ProductDetailProps) {
                     onClick={() => setSelectedColor(c)}
                     title={c}
                     className={`h-8 w-8 rounded-full border-2 transition-all
-                      ${selectedColor === c 
+                      ${selectedColor === c
                         ? 'ring-2 ring-offset-1 ring-primary'
                         : 'border-muted-foreground/50'
                       }
@@ -156,7 +169,7 @@ export function ProductDetail({ onCartUpdate }: ProductDetailProps) {
             </div>
             <Button
               size="lg"
-              onClick={handleAddToCart} 
+              onClick={handleAddToCart}
               className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
             >
               <ShoppingCart className="h-5 w-5 mr-2" />
