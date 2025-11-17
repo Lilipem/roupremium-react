@@ -44,9 +44,9 @@ export function Home({ onCartUpdate }: HomeProps) {
   };
 
   const categories = [
-    { name: 'Shirts', icon: '👕' },
-    { name: 'Pants', icon: '👖' },
-    { name: 'Dresses', icon: '👗' },
+    { name: 'Male Clothing', icon: '👕' },
+    { name: 'Children Clothing', icon: '👖' },
+    { name: 'Womens Clothing', icon: '👗' },
   ];
 
   return (
