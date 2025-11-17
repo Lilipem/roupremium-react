@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
-import { processPayment } from '../lib/api';
+import { processPayment, getProductById, Product } from '../lib/api';
 import { ChevronLeft } from 'lucide-react';
 
 interface CheckoutProps {
@@ -28,8 +28,61 @@ export function Checkout({ onCartUpdate }: CheckoutProps) {
   });
 
   // Mock cart total
-  const cart = localStorage.getItem('cart') || '[]';
-  const total = (cart ? JSON.parse(cart).length * 50 : 0) * 1.1;
+  //const cart = localStorage.getItem('cart') || '[]';
+  //const total = (cart ? JSON.parse(cart).length * 50 : 0) * 1.1;
+
+  const [subtotal, setSubtotal] = useState(0);
+  const [tax, setTax] = useState(0);
+  const [total, setTotal] = useState(0);
+
+  useEffect(() => {
+    const calculateTotal = async () => {
+      setLoading(true); // Use your existing loading state
+      const cartString = localStorage.getItem('cart') || '[]';
+
+      console.log("Cart string from localStorage:", cartString);
+
+      // This is my assumption, which is likely wrong
+      const cartItems = JSON.parse(cartString) as { productId: number, quantity: number }[];
+
+      // --- ADD THIS CONSOLE.LOG ---
+      console.log("Parsed cart items:", cartItems);
+
+      if (cartItems.length === 0) {
+        setSubtotal(0);
+        setTax(0);
+        setTotal(0);
+        setLoading(false);
+        return;
+      }
+
+      let calculatedSubtotal = 0;
+      try {
+        // Loop through each item in the cart
+        for (const item of cartItems) {
+          // Use your API to get the real product data
+          const product = await getProductById(item.productId);
+
+          // Use the real price (or sale price if it exists)
+          const price = product.onSale && product.salePrice ? product.salePrice : product.price;
+          calculatedSubtotal += price * item.quantity;
+        }
+
+        const calculatedTax = calculatedSubtotal * 0.10; // 10% tax
+
+        setSubtotal(calculatedSubtotal);
+        setTax(calculatedTax);
+        setTotal(calculatedSubtotal + calculatedTax);
+
+      } catch (error) {
+        console.error("Error calculating total:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    calculateTotal();
+  }, []);
 
   const handleCardChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -112,15 +165,15 @@ export function Checkout({ onCartUpdate }: CheckoutProps) {
         <Card className="p-6 bg-muted/30">
           <h2 className="text-lg font-semibold text-foreground mb-4">Order Summary</h2>
 
-          
+
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>
-              <span className="font-semibold">R${(total / 1.1).toFixed(2)}</span>
+              <span className="font-semibold">R${subtotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Tax (10%)</span>
-              <span className="font-semibold">R${(total * 0.1 / 1.1).toFixed(2)}</span>
+              <span className="font-semibold">R${tax.toFixed(2)}</span>
             </div>
             <div className="border-t border-border pt-2 flex justify-between text-base font-bold">
               <span>Total</span>
@@ -135,22 +188,20 @@ export function Checkout({ onCartUpdate }: CheckoutProps) {
           <div className="grid grid-cols-2 gap-4 mb-6">
             <button
               onClick={() => setPaymentMethod('card')}
-              className={`p-4 border-2 rounded-lg transition-all ${
-                paymentMethod === 'card'
-                  ? 'border-accent bg-accent/10'
-                  : 'border-border hover:border-accent/50'
-              }`}
+              className={`p-4 border-2 rounded-lg transition-all ${paymentMethod === 'card'
+                ? 'border-accent bg-accent/10'
+                : 'border-border hover:border-accent/50'
+                }`}
             >
               <div className="font-semibold text-foreground">Credit Card</div>
               <div className="text-xs text-muted-foreground mt-1">Visa, Mastercard</div>
             </button>
             <button
               onClick={() => setPaymentMethod('pix')}
-              className={`p-4 border-2 rounded-lg transition-all ${
-                paymentMethod === 'pix'
-                  ? 'border-accent bg-accent/10'
-                  : 'border-border hover:border-accent/50'
-              }`}
+              className={`p-4 border-2 rounded-lg transition-all ${paymentMethod === 'pix'
+                ? 'border-accent bg-accent/10'
+                : 'border-border hover:border-accent/50'
+                }`}
             >
               <div className="font-semibold text-foreground">PIX</div>
               <div className="text-xs text-muted-foreground mt-1">Instant payment</div>
@@ -186,7 +237,7 @@ export function Checkout({ onCartUpdate }: CheckoutProps) {
                     value={cardData.cardNumber}
                     onChange={handleCardChange}
                     placeholder="1234 5678 9012 3456"
-                    maxLength="19"
+                    maxLength={19}
                     required
                     className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                   />
@@ -203,7 +254,7 @@ export function Checkout({ onCartUpdate }: CheckoutProps) {
                       value={cardData.expiryDate}
                       onChange={handleCardChange}
                       placeholder="MM/YY"
-                      maxLength="5"
+                      maxLength={5}
                       required
                       className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                     />
@@ -218,7 +269,7 @@ export function Checkout({ onCartUpdate }: CheckoutProps) {
                       value={cardData.cvv}
                       onChange={handleCardChange}
                       placeholder="123"
-                      maxLength="3"
+                      maxLength={3}
                       required
                       className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                     />

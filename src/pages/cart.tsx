@@ -2,20 +2,13 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
-import { getProductById } from '../lib/api';
+import { getProductById, Product } from '../lib/api';
 import { Trash2 } from 'lucide-react';
 
 interface CartItem {
   productId: number;
   quantity: number;
   color?: string;
-}
-
-interface Product {
-  id: number;
-  name: string;
-  price: number;
-  image: string;
 }
 
 interface CartPageProps {
@@ -70,7 +63,13 @@ export function Cart({ onCartUpdate }: CartPageProps) {
   };
 
   const total = cartItems.reduce((sum, item) => {
-    const price = item.product?.price || 0;
+    if (!item.product) return sum; // Safety check in case product didn't load
+
+    //If its a product on sale it uses the sale price
+    const price = item.product.onSale && item.product.salePrice
+      ? item.product.salePrice
+      : item.product.price;
+
     return sum + price * item.quantity;
   }, 0);
 
@@ -101,66 +100,84 @@ export function Cart({ onCartUpdate }: CartPageProps) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Cart Items */}
         <div className="lg:col-span-2 space-y-4">
-          {cartItems.map((item, index) => (
-            <Card key={index} className="p-4">
-              <div className="flex gap-4">
-                {item.product && (
-                  <>
-                    <img
-                      src={item.product.image || "/placeholder.svg"}
-                      alt={item.product.name}
-                      className="w-24 h-24 object-cover rounded"
-                    />
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-foreground">{item.product.name}</h3>
-                      {item.color && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-2">
-                          Color: {item.color}
-                          <span
-                            className="h-3 w-3 rounded-full border"
-                            style={{ backgroundColor: item.color.toLowerCase() }}
-                          />
+          {cartItems.map((item, index) => {
+            const itemPrice = item.product
+              ? (item.product.onSale && item.product.salePrice ? item.product.salePrice : item.product.price)
+              : 0;
+            return (
+              <Card key={index} className="p-4">
+                <div className="flex gap-4">
+                  {item.product && (
+                    <>
+                      <img
+                        src={item.product.image || "/placeholder.svg"}
+                        alt={item.product.name}
+                        className="w-24 h-24 object-cover rounded"
+                      />
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-foreground">{item.product.name}</h3>
+                        {item.color && (
+                          <p className="text-sm text-muted-foreground flex items-center gap-2">
+                            Color: {item.color}
+                            <span
+                              className="h-3 w-3 rounded-full border"
+                              style={{ backgroundColor: item.color.toLowerCase() }}
+                            />
+                          </p>
+                        )}
+                        <div className="mt-2">
+                          {item.product.onSale && item.product.salePrice ? (
+                            <>
+                              <span className="text-sm line-through text-muted-foreground">
+                                R${item.product.price.toFixed(2)}
+                              </span>
+                              <span className="text-primary font-bold block"> {/* 'block' puts it on a new line */}
+                                SALE: R${item.product.salePrice.toFixed(2)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-primary font-bold">
+                              R${item.product.price.toFixed(2)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 mt-4">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleQuantityChange(index, item.quantity - 1)}
+                          >
+                            −
+                          </Button>
+                          <span className="w-8 text-center">{item.quantity}</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleQuantityChange(index, item.quantity + 1)}
+                          >
+                            +
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold text-foreground mb-4">
+                          R${(itemPrice * item.quantity).toFixed(2)}
                         </p>
-                      )}
-                      <p className="text-primary font-bold mt-2">
-                        R${item.product.price.toFixed(2)}
-                      </p>
-                      <div className="flex items-center gap-3 mt-4">
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleQuantityChange(index, item.quantity - 1)}
+                          onClick={() => handleRemove(index)}
+                          className="text-accent hover:text-accent/80"
                         >
-                          −
-                        </Button>
-                        <span className="w-8 text-center">{item.quantity}</span>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleQuantityChange(index, item.quantity + 1)}
-                        >
-                          +
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-foreground mb-4">
-                        R${(item.product.price * item.quantity).toFixed(2)}
-                      </p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleRemove(index)}
-                        className="text-accent hover:text-accent/80"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </Card>
-          ))}
+                    </>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
         </div>
 
         {/* Order Summary */}

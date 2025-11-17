@@ -12,11 +12,13 @@ interface ProductCardProps {
   image: string;
   category: string;
   color?: string[];
+  onSale?: boolean;
+  salePrice?: number;
   onAddToCart: (
-    id: number, 
-    color: string | undefined, 
+    id: number,
+    color: string | undefined,
     quantity: number
-  ) => void; 
+  ) => void;
 }
 
 export function ProductCard({
@@ -25,14 +27,16 @@ export function ProductCard({
   price,
   image,
   category,
-  color, // <-- Get the color prop
+  color,
+  onSale,
+  salePrice,
   onAddToCart
 }: ProductCardProps) {
-  
+
   // --- Add Local State ---
-  // 3. Keep track of the selected color, defaulting to the first one
+  // Keep track of the selected color, defaulting to the first one
   const [selectedColor, setSelectedColor] = useState<string | undefined>(color?.[0]);
-  // 4. Keep track of quantity
+  // Keep track of quantity
   const [quantity, setQuantity] = useState(1);
 
   const handleQuantityChange = (amount: number) => {
@@ -80,7 +84,7 @@ export function ProductCard({
                 onClick={() => setSelectedColor(c)}
                 title={c}
                 className={`h-5 w-5 rounded-full border-2 transition-all
-                  ${selectedColor === c 
+                  ${selectedColor === c
                     ? 'ring-2 ring-offset-1 ring-primary' // Selected style
                     : 'border-muted-foreground/50' // Default style
                   }
@@ -93,11 +97,29 @@ export function ProductCard({
         {/* --- End of Color Swatches --- */}
 
         <div className="flex items-center justify-between">
-          <span className="text-lg font-bold text-primary">
-            R${price.toFixed(2)}
-          </span>
+          <div className="flex items-end gap-2">
+            {onSale && salePrice ? (
+              <>
+                {/* Original Price (Strikethrough) */}
+                <span className="text-sm line-through text-muted-foreground">
+                  R${price.toFixed(2)}
+                </span>
+                {/* Sale Price */}
+                <span className="text-lg font-bold text-primary">
+                  SALE: R${salePrice.toFixed(2)}
+                </span>
+              </>
+            ) : (
+              <>
+                {/* Regular Price */}
+                <span className="text-lg font-bold text-primary">
+                  R${price.toFixed(2)}
+                </span>
+              </>
+            )}
+          </div>
           <div className="flex items-center gap-2">
-            
+
             {/* --- 6. Add Quantity Selector --- */}
             <div className="flex items-center border rounded-md">
               <Button
@@ -119,7 +141,7 @@ export function ProductCard({
               </Button>
             </div>
             {/* --- End of Quantity Selector --- */}
-            
+
             <Button
               size="sm"
               // 7. Pass all 3 pieces of data
